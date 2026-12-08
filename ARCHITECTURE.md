@@ -1,298 +1,113 @@
-# Kiến trúc dự án Chat Realtime App
+# Kiến trúc SonChat
 
-Ứng dụng nhắn tin thời gian thực: đăng ký/đăng nhập, kết bạn, chat 1-1 và chat nhóm, gửi ảnh, hiển thị trạng thái online.
+Tài liệu mô tả kiến trúc **đang chạy**. Lý do của từng quyết định và các phương án đã cân nhắc nằm trong [docs/MESSENGER_DESIGN.md](docs/MESSENGER_DESIGN.md).
 
 ## 1. Tổng quan
 
 ```mermaid
 flowchart LR
-    subgraph Browser
-        FE["Frontend SPA<br/>React 19 + Vite<br/>Zustand stores"]
+    subgraph Browser["Trình duyệt"]
+        FE["React SPA<br/>Zustand stores"]
+        LKC["livekit-client"]
     end
-
-    subgraph Backend["Backend (Node.js, 1 process)"]
-        HTTP["Express 5<br/>REST API /api/*"]
-        WS["Socket.IO server"]
-        UP[("public/uploads<br/>ảnh trên đĩa")]
+    subgraph Dev["docker compose"]
+        VITE["Vite dev server :5173<br/>proxy /api, /socket.io"]
+        API["Node.js :5000<br/>Express REST + Socket.IO"]
+        DB[("SQL Server 2022")]
+        LK["LiveKit SFU :7880<br/>UDP 7882 / TCP 7881"]
+        FS[("backend/storage<br/>ảnh, file")]
     end
-
-    DB[("SQL Server 2022<br/>CHAT_REALTIME_APP")]
-
-    FE -- "HTTP + cookie jwt<br/>(axios, withCredentials)" --> HTTP
-    FE -- "WebSocket<br/>(query: userId)" --> WS
-    FE -- "GET /uploads/*" --> UP
-    HTTP -- "mssql (tedious)" --> DB
-    WS -- "lấy danh sách conversation để join room" --> DB
-    HTTP -- "io.emit sau khi ghi DB" --> WS
-    HTTP -- "multer ghi file" --> UP
+    FE -- "HTTP + cookie jwt" --> VITE --> API
+    FE <-- "WebSocket + cookie jwt" --> VITE
+    API --> DB
+    API --> FS
+    API -- "tạo/xóa room, cấp token" --> LK
+    LK -- "webhook" --> API
+    LKC <-- "WebRTC audio/video" --> LK
 ```
 
-| Thành phần | Công nghệ | Cổng dev |
-|---|---|---|
-| Frontend | React 19, Vite 7, React Router 7, Zustand 5, axios, socket.io-client, CSS Modules, lucide-react, react-hot-toast | 5173 |
-| Backend | Node.js (ESM), Express 5, Socket.IO 4, mssql, jsonwebtoken, bcryptjs, multer, cookie-parser, cors | 5000 |
-| Database | Microsoft SQL Server 2022 | 1433 |
+- **Cùng origin**: trình duyệt chỉ gọi `http://localhost:5173`. Vite chuyển `/api` và `/socket.io` sang backend, nên cookie `jwt` (httpOnly, SameSite=Lax) gắn theo host và không cần CORS.
+- **Ghi dữ liệu qua REST, đẩy sự kiện qua Socket.IO.** Client chỉ gửi qua socket các tín hiệu nhẹ: đang nhập (`typing:start/stop`) và đã nhận (`message:ack`).
+- **Âm thanh/video không đi qua Node.** Backend quản lý trạng thái cuộc gọi và cấp token; media đi thẳng giữa trình duyệt và LiveKit.
 
-Backend là một **monolith**: REST API và Socket.IO chạy chung một HTTP server (`backend/src/lib/socket.js` tạo `app` và `server`, `server.js` gắn route rồi `server.listen`).
-
-## 2. Cấu trúc thư mục
+## 2. Backend (`backend/src`)
 
 ```
-chat-realtime-app/
-├── docker-compose.yml          # db, db-init, backend, frontend (môi trường dev)
-├── backend/
-│   ├── Dockerfile
-│   ├── db/init.sql             # script tạo DB idempotent (dùng bởi db-init)
-│   └── src/
-│       ├── server.js           # entry: middleware, mount routes, listen
-│       ├── routes/             # định nghĩa endpoint → controller
-│       ├── controllers/        # validate input, nghiệp vụ, emit socket
-│       ├── models/             # truy vấn SQL thuần (mssql), mỗi bảng/nhóm một object
-│       ├── middlewares/        # checkToken, checkConversationPermission, upload (multer)
-│       └── lib/
-│           ├── database.js     # connection pool singleton (getConnection)
-│           ├── socket.js       # Express app + HTTP server + Socket.IO + onlineUsers
-│           ├── utils.js        # generateToken → set cookie jwt
-│           ├── cloudinary.js   # còn sót lại, không còn dùng để upload
-│           └── setupDB.sql     # file SQL nháp (có DROP, SELECT thử) – không dùng để chạy tự động
-└── frontend/
-    ├── Dockerfile
-    ├── vite.config.js
-    └── src/
-        ├── main.jsx            # BrowserRouter + App
-        ├── App.jsx             # checkAuth, connect socket, định tuyến
-        ├── pages/              # ChatPage, ProfilePage, SignIn/SignUp, Loading, NotFound
-        ├── components/         # UI con + *.module.css
-        ├── stores/             # useAuthStore, useChatStore, useFriendStore, useSocketStore
-        └── lib/                # axios instance, getImageURL, formatDateTime
+server.js              khởi tạo Express, Socket.IO, gắn module, dọn file/cuộc gọi dở dang
+config/env.js          đọc + kiểm tra biến môi trường bằng zod
+db/pool.js             pool SQL Server, withTransaction(), isUniqueViolation()
+middlewares/           requireAuth, validate (zod), upload (multer), errorHandler
+shared/                ids (so sánh id bằng BigInt), errors (AppError), dto, storage, authToken
+realtime/              index (xác thực socket bằng cookie), emitter, presence, handlers
+modules/<tên>/         *.routes.js → *.service.js → *.repository.js
 ```
 
-## 3. Backend
-
-### 3.1 Phân lớp
-
-```
-Request → [cors, json, cookieParser] → [checkToken] → route → [multer / checkConversationPermission] → controller → model → SQL Server
-                                                                                                          └→ io.emit (Socket.IO)
-```
-
-- **Routes** chỉ ánh xạ URL sang controller và gắn middleware riêng của route.
-- **Controllers** validate input, kiểm tra quyền nghiệp vụ (ví dụ chỉ chat với bạn bè), gọi model, rồi phát sự kiện realtime.
-- **Models** là các object chứa hàm `async`, viết SQL thuần với tham số (`.input(...)`), không dùng ORM. Một số truy vấn dùng `FOR JSON PATH` để trả về dữ liệu lồng nhau (members, lastMessage) trong một lần gọi.
-- **Kết nối DB**: `getConnection()` tạo pool một lần (`sql.connect`) rồi tái sử dụng.
-
-### 3.2 Xác thực
-
-- Đăng ký/đăng nhập: mật khẩu băm bằng bcrypt (salt 10). Thành công thì `generateToken` ký JWT `{ id }`, hạn 1 ngày, đặt vào cookie `jwt` (`httpOnly`, `sameSite: strict`, `secure` khi `NODE_ENV !== "development"`).
-- `checkToken` đọc cookie, verify JWT, nạp user từ DB vào `req.user`.
-- Trong `server.js`, `/api/auth` được mount **trước** `app.use(checkToken)`; mọi route sau đó (kể cả `/uploads`) đều yêu cầu đăng nhập. Riêng `check-auth` và `update-profile` gắn `checkToken` trực tiếp trên route.
-
-### 3.3 REST API
-
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| POST | `/api/auth/signup` | Đăng ký, set cookie |
-| POST | `/api/auth/signin` | Đăng nhập, set cookie |
-| POST | `/api/auth/signout` | Xóa cookie |
-| GET | `/api/auth/check-auth` | Trả user hiện tại (gọi khi reload trang) |
-| PUT | `/api/auth/update-profile` | Upload ảnh đại diện (`multipart`, field `profilePic`) |
-| GET | `/api/users/search?q=` | Tìm user theo tên |
-| GET | `/api/friends` | Danh sách bạn bè |
-| GET | `/api/friend-requests` | `{ sent, received }` |
-| POST | `/api/friend-requests` | Gửi lời mời `{ receiverId, message }` |
-| POST | `/api/friend-requests/:id/accept` | Chấp nhận (tạo Friendship + xóa request trong 1 transaction) |
-| POST | `/api/friend-requests/:id/decline` | Từ chối (xóa request) |
-| GET | `/api/conversations` | Danh sách hội thoại kèm `members` và `lastMessage` |
-| POST | `/api/conversations/personal` | Tạo chat 1-1 `{ memberId, type: "personal" }` (trả về hội thoại cũ nếu đã có) |
-| POST | `/api/conversations/group` | Tạo nhóm (`multipart`: `name`, `type: "group"`, `memberIds[]` ≥ 2, `groupPic`) |
-| GET | `/api/messages/:conversationId?cursor=&limit=` | Lấy tin nhắn, phân trang theo cursor |
-| POST | `/api/messages` | Gửi tin (`multipart`: `conversationId`, `content`, `image`) |
-| GET | `/uploads/:file` | File ảnh tĩnh (cần cookie đăng nhập) |
-
-Ràng buộc nghiệp vụ chính:
-- Chỉ được tạo hội thoại với **bạn bè** (`Friendship.checkFriendship`).
-- Gửi/đọc tin nhắn phải là **thành viên** hội thoại (`checkConversationPermission`).
-- Người tạo nhóm có `role = 'admin'`, các thành viên khác là `member`.
-
-### 3.4 Phân trang tin nhắn
-
-Phân trang bằng **keyset (cursor = id tin nhắn)**:
-- Lần đầu: `SELECT TOP(@limit) ... ORDER BY id DESC`.
-- Các lần sau: thêm điều kiện `id < @cursor`.
-- Server đảo mảng thành thứ tự cũ → mới, trả về `nextCursor` = id nhỏ nhất và `hasMore = (số bản ghi == limit)`.
-- Index `idx_message_Message_created (conversationId, createdAt DESC, id DESC)` hỗ trợ truy vấn này.
-
-### 3.5 Upload ảnh
-
-- `multer.diskStorage` ghi vào `backend/public/uploads/`, tên file `<field>-<timestamp>-<random><ext>`.
-- Giới hạn 2MB, chỉ nhận MIME `image/*`.
-- DB chỉ lưu đường dẫn tương đối `/uploads/...`; frontend ghép thêm `http://localhost:5000` (`lib/getImageURL.js`).
-- Không còn dùng Cloudinary (commit `5a7e6cd`), nhưng `lib/cloudinary.js` và dependency vẫn còn.
-
-## 4. Realtime (Socket.IO)
-
-```mermaid
-sequenceDiagram
-    participant A as Client A
-    participant S as Backend
-    participant DB as SQL Server
-    participant B as Client B
-
-    A->>S: connect (query.userId)
-    S->>S: onlineUsers.set(userId, socket.id)
-    S-->>A: online-users [ids] (broadcast to all)
-    S->>DB: getConversationIds(userId)
-    S->>S: socket.join(room = conversationId) for each
-
-    A->>S: POST /api/messages
-    S->>DB: INSERT Message
-    S-->>A: 200 message (HTTP)
-    S-->>B: new-message (room conversationId)
-    Note over A: Client bỏ qua new-message do chính mình gửi
-```
-
-| Sự kiện | Hướng | Payload | Xử lý |
-|---|---|---|---|
-| `online-users` | server → tất cả | `userId[]` | `useSocketStore.onlineUsers` |
-| `new-message` | server → room `conversationId` | message | `useChatStore.updateMessage`: cập nhật `lastMessage`; thêm vào `messages` nếu đang mở hội thoại đó |
-| `new-conversation` | server → socket của từng thành viên | conversation | `useChatStore.updateConversation`, sau đó client emit `join-conversation` |
-| `join-conversation` | client → server | `conversationId` | `socket.join(room)` |
-
-Trạng thái online nằm trong `Map<userId, socketId>` **trong bộ nhớ của process**.
-
-## 5. Cơ sở dữ liệu
-
-```mermaid
-erDiagram
-    Users ||--o{ FriendRequest : "sender / receiver"
-    Users ||--o{ Friendship : "user1 / user2"
-    Users ||--o{ Conversation : "creator"
-    Users ||--o{ ConversationMember : ""
-    Conversation ||--o{ ConversationMember : ""
-    Conversation ||--o{ Message : ""
-    Users ||--o{ Message : "sender"
-    Conversation ||--o{ ConversationRead : ""
-    Users ||--o{ ConversationRead : ""
-
-    Users { bigint id PK
-        nvarchar fullName
-        nvarchar email UK
-        nvarchar hashedPassword
-        varchar profilePic
-        datetime createdAt
-        datetime updatedAt }
-    Friendship { bigint user1Id PK
-        bigint user2Id PK
-        datetime createdAt }
-    FriendRequest { bigint id PK
-        bigint senderId
-        bigint receiverId
-        nvarchar message
-        datetime createdAt }
-    Conversation { bigint id PK
-        varchar type "personal | group"
-        nvarchar name
-        bigint creatorId
-        varchar groupPic
-        datetime createdAt }
-    ConversationMember { bigint conversationId PK
-        bigint userId PK
-        varchar role "admin | member"
-        datetime joinedAt }
-    Message { bigint id PK
-        bigint conversationId
-        bigint senderId
-        nvarchar content
-        varchar image
-        bit isDeleted
-        datetime createdAt }
-    ConversationRead { bigint conversationId PK
-        bigint userId PK
-        datetime lastReadAt }
-```
-
-Một số quy ước:
-- `Friendship` lưu mỗi cặp **một lần** với `CHECK (user1Id < user2Id)`, nên code phải sắp xếp hai id trước khi ghi hoặc tra cứu.
-- `Message` bắt buộc có `content` hoặc `image` (CHECK). `isDeleted` dùng cho xóa mềm (truy vấn đã lọc `isDeleted = 0`, chưa có API xóa).
-- `ConversationRead` được tạo khi thêm thành viên. Phía API chưa dùng tới (chưa có tính năng tin chưa đọc).
-- Trigger `updateTimestamp` cập nhật `Users.updatedAt` sau mỗi UPDATE.
-- Schema chuẩn để khởi tạo nằm ở `backend/db/init.sql`.
-
-## 6. Frontend
-
-### 6.1 Định tuyến (`App.jsx`)
-
-| Path | Trang | Điều kiện |
-|---|---|---|
-| `/` | `ChatPage` | cần đăng nhập |
-| `/profile` | `ProfilePage` | cần đăng nhập |
-| `/signin`, `/signup` | `SignInPage`, `SignUpPage` | chỉ khi chưa đăng nhập |
-| `/*` | `NotFoundPage` | — |
-
-Khi app khởi động, `checkAuth()` gọi `/auth/check-auth` (trong lúc chờ thì hiện `LoadingPage`). Khi có `authUser`, app gọi `connectSocket()`; khi unmount hoặc đăng xuất thì `disconnectSocket()`.
-
-### 6.2 Cây component
-
-```
-ChatPage
-├── NavBar
-├── ChatSideBar ── Section ── ConversationItem
-├── ChatWindow
-│   ├── ChatHeader
-│   ├── MessageList ── Message
-│   └── ChatInput
-├── PersonalConversationModal
-└── GroupConversationModal
-
-ProfilePage
-├── NavBar
-├── FriendTabs
-├── Friends
-├── FriendRequests
-└── FriendSearch
-```
-
-### 6.3 Quản lý state (Zustand)
-
-| Store | Trách nhiệm |
+| Tầng | Trách nhiệm |
 |---|---|
-| `useAuthStore` | `authUser`; signup, signin, signout, checkAuth, updateProfile |
-| `useChatStore` | `conversations`, `selectedConversation`, `messages` + cursor/hasMore; tạo hội thoại, gửi/tải tin, xử lý sự kiện socket |
-| `useFriendStore` | bạn bè, lời mời, tìm kiếm user, gửi/chấp nhận/từ chối lời mời |
-| `useSocketStore` | kết nối Socket.IO, `onlineUsers`, đăng ký listener rồi chuyển sự kiện sang `useChatStore` |
+| routes | Định nghĩa endpoint, validate input bằng zod, gọi service |
+| service | Quy tắc nghiệp vụ, phân quyền, transaction, phát sự kiện realtime **sau khi commit** |
+| repository | SQL có tham số (mssql), không chứa nghiệp vụ |
 
-Các store gọi API qua `lib/axios.js` (`baseURL = http://localhost:5000/api` ở chế độ development, `/api` ở production, `withCredentials: true`). Lỗi được hiển thị bằng toast từ `error.response.data.message`.
+Lỗi nghiệp vụ được ném dưới dạng `AppError(status, code, message)`. Middleware `errorHandler` chuyển lỗi thành `{ "error": { "code", "message" } }`. Express 5 tự chuyển lỗi của handler async sang đây.
 
-## 7. Môi trường dev
-
-```
-docker compose up -d --build
-```
-
-| Service | Vai trò |
+| Module | Nội dung chính |
 |---|---|
-| `db` | SQL Server 2022, volume `mssql-data` |
-| `db-init` | Chạy `backend/db/init.sql` bằng `sqlcmd` rồi thoát |
-| `backend` | `npm run dev` (nodemon), mount source, polling để hot reload trên Windows |
-| `frontend` | `vite --host 0.0.0.0`, mount source, `VITE_USE_POLLING=true` |
+| auth | Đăng ký/đăng nhập (bcrypt), cookie JWT 7 ngày, hồ sơ, ảnh đại diện |
+| users | Tìm kiếm không dấu, hồ sơ + quan hệ, chặn/bỏ chặn, presence |
+| friends | Lời mời (hai bên cùng mời thì tự kết bạn), kết bạn chuyển tin nhắn chờ vào hộp thư |
+| conversations | Danh sách theo thư mục (inbox/requests/archived), chat 1-1 (`personalKey` UNIQUE), nhóm (thêm/xóa/rời/đổi tên/ảnh/quyền), tắt thông báo, lưu trữ, đã đọc, xóa phía mình |
+| messages | Gửi idempotent theo `clientMessageId`, trả lời, cảm xúc, sửa (15 phút), thu hồi, gỡ phía mình, phân trang before/after/around, tìm kiếm |
+| attachments | Upload trước rồi gắn vào tin sau, tải về có kiểm tra quyền, dọn file mồ côi |
+| calls | Máy trạng thái cuộc gọi, đổ chuông nhiều thiết bị, bận máy, hết giờ, webhook LiveKit |
 
-Biến môi trường của backend (xem `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `JWT_SECRET`, `DB_SERVER`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
+### Realtime
 
-## 8. Hạn chế và nợ kỹ thuật đã biết
+- Khi kết nối, socket được xác thực bằng cookie `jwt` và join room `user:{id}` cùng `conv:{id}` của mọi hội thoại. Khi thành viên thay đổi, server dùng `socketsJoin`/`socketsLeave` để cập nhật room; client không tự join được.
+- Presence đếm số socket của mỗi user và chỉ coi là offline sau 10 giây kể từ khi socket cuối cùng ngắt. Trạng thái chỉ gửi tới bạn bè và người cùng hội thoại.
+- Danh sách đầy đủ sự kiện nằm ở mục 5.2 của tài liệu thiết kế. Phần triển khai thêm `session:ready` (client đồng bộ lại sau khi kết nối lại), `friends:changed`, `conversation:refresh`, `message:hidden` và `me:updated`.
 
-**Bảo mật**
-- Socket.IO xác định người dùng qua `handshake.query.userId` mà **không xác thực JWT**, nên client có thể tự khai `userId` bất kỳ để nhận `new-conversation` và join room của người khác.
+## 3. Cơ sở dữ liệu
 
-**Khả năng mở rộng**
-- `onlineUsers` chỉ lưu **một socket cho mỗi user**: mở nhiều tab thì tab sau ghi đè tab trước, và đóng một tab sẽ làm user bị coi là offline.
-- `onlineUsers` lưu trong bộ nhớ một process, nên không chạy được nhiều instance nếu chưa có Redis adapter.
+Migration nằm ở `backend/db/migrations` và được theo dõi trong bảng `SchemaVersion`:
 
-**Lỗi tiềm ẩn**
-- So sánh id để sắp xếp `user1Id < user2Id` có chỗ so sánh **chuỗi** chứ không phải số. `acceptFriendRequest` dùng `.toString()`, còn `memberIds` gửi qua FormData cũng là chuỗi. Khi hai id khác số chữ số (ví dụ `"9"` và `"10"`), kết quả sắp xếp sai và vi phạm `CHECK`, hoặc kiểm tra quan hệ bạn bè trả về sai.
-- Tạo hội thoại (tạo `Conversation` rồi thêm từng thành viên) chạy nhiều truy vấn riêng lẻ, không nằm trong một transaction.
+- **`001_init.sql`**: `Users`, `Friendship`, `FriendRequest`, `UserBlock`, `Conversation`, `ConversationMember`, `Message`, `MessageAttachment`, `MessageReaction`, `MessageHidden`.
+- **`002_calls.sql`**: `Call`, `CallParticipant`. Index UNIQUE có lọc đảm bảo mỗi hội thoại chỉ có một cuộc gọi đang diễn ra.
 
-**Cấu hình và code thừa**
-- URL `http://localhost:5000` bị gắn cứng trong `getImageURL.js` và `useSocketStore.js`; cần đưa ra biến môi trường trước khi deploy.
-- Ảnh lưu trên đĩa local của backend, nên khi chạy nhiều instance cần lưu trữ dùng chung.
-- Code còn sót: `lib/cloudinary.js`, `Conversation.updateLastReadAt`, `Users.getAll`, `Friendship.delete` chưa được dùng.
-- Dự án chưa có test tự động.
+Quy ước:
+- Mọi id trả về API dưới dạng chuỗi.
+- Thời gian lưu bằng `DATETIME2` theo UTC.
+- Thứ tự tin nhắn theo `Message.id`.
+- Đã đọc, đã nhận và mốc "xóa phía mình" là các con trỏ id trong `ConversationMember`.
+
+## 4. Frontend (`frontend/src`)
+
+```
+app/          App (định tuyến, phiên đăng nhập), AppLayout (thanh điều hướng), ThemeToggle
+pages/        AuthPage, ChatsPage (3 cột), PeoplePage, SettingsPage
+features/
+  conversations/  danh sách, mục hội thoại, hộp thoại tin nhắn mới, bộ chọn người
+  chat/           ChatView, MessageList (cuộn, nhóm tin, đã xem), MessageItem, Composer, Lightbox
+  info/           bảng thông tin: thành viên, file, tìm kiếm, quyền riêng tư
+  calls/          CallLayer (cuộc gọi đến), CallRoom (LiveKit, tải lười), banner tham gia
+stores/       authStore, conversationsStore, messagesStore (gửi lạc quan), callStore, chatUiStore, miscStores
+realtime/     socket.js: gắn sự kiện server vào store, đồng bộ khi kết nối lại
+api/client.js axios + chuẩn hóa lỗi
+styles/       design tokens (sáng/tối), nút, ô nhập
+```
+
+- **URL là nguồn sự thật cho hội thoại đang mở**: `/t/:id`, `/requests/:id`, `/archived/:id`. Khi hội thoại đổi thư mục, URL tự đổi theo.
+- **Gửi lạc quan**: tin hiện ngay với trạng thái "Đang gửi"; khi lỗi có nút "Thử lại" và gửi lại cùng `clientMessageId` nên không bị trùng.
+- **Cache theo hội thoại**: chuyển qua lại giữa các hội thoại không tải lại từ đầu; khi kết nối lại chỉ lấy các tin `after` tin cuối đã có.
+
+## 5. Môi trường và kiểm thử
+
+- `docker-compose.yml` gồm các service `db`, `db-init` (migrate + seed), `livekit`, `backend`, `frontend`.
+- Test tích hợp nằm ở `backend/test/phase{0..4}.*.test.js` (49 test), chạy với server thật.
+- Giao diện đã được kiểm tra bằng Chrome thật (Playwright) với 2–3 tài khoản, gồm gọi video qua LiveKit bằng camera giả.
+
+## 6. Giới hạn hiện tại
+
+- Chỉ chạy một instance: presence, timer đổ chuông và room Socket.IO đều nằm trong bộ nhớ. Muốn chạy nhiều instance cần Redis (Phase 5).
+- File lưu trên đĩa local (`backend/storage`).
+- Chưa có Web Push, nên chỉ nhận được thông báo khi app đang mở ở ít nhất một tab.
+- LiveKit đang chạy chế độ dev: khóa cố định và chỉ phục vụ `localhost`. Production cần domain, TLS và TURN.

@@ -1,29 +1,37 @@
 {
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
+  "name": "sonchat-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SonChat API + realtime server",
   "main": "src/server.js",
-  "scripts": {
-    "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
-  },
   "type": "module",
-  "keywords": [],
-  "author": "",
+  "scripts": {
+    "dev": "nodemon --watch src --ext js,json src/server.js",
+    "start": "node src/server.js",
+    "migrate": "node db/migrate.js",
+    "seed": "node db/seed.js",
+    "db:setup": "node db/migrate.js && node db/seed.js",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
+  },
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "cloudinary": "^2.8.0",
+    "cookie": "^1.0.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "image-size": "^2.0.2",
     "jsonwebtoken": "^9.0.2",
+    "livekit-server-sdk": "^2.14.0",
     "mssql": "^12.1.1",
     "multer": "^2.0.2",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.8.3",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
-    "nodemon": "^3.1.11"
+    "nodemon": "^3.1.11",
+    "socket.io-client": "^4.8.3"
   }
 }

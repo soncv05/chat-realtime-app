@@ -1,0 +1,1047 @@
+.chat {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Header ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 68px;
+  padding: 0 12px 0 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.back {
+  display: none;
+}
+
+.headerIdentity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  margin-left: -6px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.headerIdentity:hover {
+  background: var(--hover);
+}
+
+.headerText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.headerText strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.headerText span {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.onlineText {
+  color: var(--success) !important;
+}
+
+.headerActions {
+  display: flex;
+  gap: 2px;
+}
+
+.infoActive {
+  background: var(--accent-soft);
+}
+
+/* ---------- Danh sách tin ---------- */
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  margin-top: auto;
+  padding: 12px 14px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.loadingOlder {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 16px 28px;
+  text-align: center;
+}
+
+.intro strong {
+  font-size: 19px;
+  margin-top: 6px;
+}
+
+.intro span {
+  font-size: 13.5px;
+}
+
+.introAvatars {
+  display: flex;
+}
+
+.introAvatars > * + * {
+  margin-left: -14px;
+}
+
+.introAvatars > * {
+  box-shadow: 0 0 0 3px var(--surface);
+  border-radius: 50%;
+}
+
+.separator {
+  align-self: center;
+  margin: 18px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.system {
+  align-self: center;
+  max-width: 80%;
+  margin: 8px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+  padding-right: 36px;
+  border-radius: 14px;
+  transition: background 0.6s;
+}
+
+.rowFirst {
+  margin-top: 10px;
+}
+
+.rowMine {
+  flex-direction: row-reverse;
+  padding-right: 0;
+  padding-left: 36px;
+}
+
+.rowPending {
+  opacity: 0.75;
+}
+
+.flash {
+  background: var(--accent-soft);
+}
+
+.avatarSlot {
+  width: 28px;
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-bottom: 2px;
+}
+
+.stack {
+  min-width: 0;
+  max-width: min(72%, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rowMine .stack {
+  align-items: flex-end;
+}
+
+.senderName {
+  margin: 0 0 3px 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.bubbleLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.rowMine .bubbleLine {
+  flex-direction: row-reverse;
+}
+
+.bubbleCol {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.rowMine .bubbleCol {
+  align-items: flex-end;
+}
+
+.bubble {
+  max-width: 100%;
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bubbleOther {
+  background: var(--bubble-other);
+  color: var(--bubble-other-text);
+}
+
+/* Bong bóng của tôi: gradient cố định theo khung nhìn (giống Messenger) */
+.bubbleMine {
+  background: var(--brand-gradient);
+  background-attachment: fixed;
+  color: #fff;
+}
+
+.bubbleOther:not(.first) {
+  border-top-left-radius: 6px;
+}
+.bubbleOther:not(.last) {
+  border-bottom-left-radius: 6px;
+}
+.bubbleMine:not(.first) {
+  border-top-right-radius: 6px;
+}
+.bubbleMine:not(.last) {
+  border-bottom-right-radius: 6px;
+}
+
+.deleted {
+  background: transparent !important;
+  color: var(--text-3) !important;
+  border: 1px solid var(--border-strong);
+  font-style: italic;
+  font-size: 14px;
+}
+
+.bigEmoji {
+  background: none !important;
+  padding: 0 2px;
+  font-size: 42px;
+  line-height: 1.15;
+}
+
+.edited {
+  margin: 2px 10px 0;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* Trích dẫn khi trả lời */
+.quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 100%;
+  margin-bottom: -10px;
+  text-align: left;
+}
+
+.quoteMine {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.quoteLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.quoteText {
+  max-width: 100%;
+  padding: 7px 13px 16px;
+  border-radius: 18px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.quote:hover .quoteText {
+  opacity: 1;
+}
+
+/* Ảnh / video */
+.media {
+  display: grid;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.mediaOne {
+  grid-template-columns: 1fr;
+  width: min(320px, 100%);
+}
+
+.mediaTwo {
+  grid-template-columns: repeat(2, 1fr);
+  width: min(300px, 100%);
+}
+
+.mediaThree {
+  grid-template-columns: repeat(3, 1fr);
+  width: min(330px, 100%);
+}
+
+.mediaTile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  max-height: 380px;
+  overflow: hidden;
+  background: var(--surface-3);
+}
+
+.mediaTile img,
+.mediaTile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s var(--ease), filter 0.2s;
+}
+
+.mediaTile:hover img,
+.mediaTile:hover video {
+  filter: brightness(0.92);
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(280px, 100%);
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--bubble-other);
+  color: var(--text);
+}
+
+.file:hover {
+  filter: brightness(0.97);
+}
+
+.fileMine {
+  background: var(--accent-soft);
+}
+
+.fileIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.fileMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fileMeta small {
+  font-weight: 400;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.audio {
+  width: 260px;
+  max-width: 100%;
+}
+
+/* Cảm xúc */
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: -8px;
+  padding: 0 8px;
+  z-index: 1;
+}
+
+.reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--surface), var(--shadow-sm);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.reaction small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.reactionMine {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Thanh hành động khi rê chuột */
+.actions {
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.row:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+}
+
+.pickerWrap {
+  position: relative;
+}
+
+.picker {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -10px;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  animation: pop-in 0.15s var(--ease);
+}
+
+.pickerMine {
+  left: auto;
+  right: -10px;
+}
+
+.picker button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 22px;
+  transition: transform 0.12s var(--ease), background 0.12s;
+}
+
+.picker button:hover {
+  transform: scale(1.25);
+  background: var(--hover);
+}
+
+/* Trạng thái gửi / đã xem */
+.statusText {
+  margin: 3px 4px 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.sending {
+  font-style: italic;
+}
+
+.seenRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 4px 2px 0;
+}
+
+.seenRow small {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.progress {
+  width: 160px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--brand-gradient);
+  transition: width 0.2s;
+}
+
+.failed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.failed button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.failed button:hover {
+  text-decoration: underline;
+}
+
+/* Đang nhập… */
+.typingRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  animation: pop-in 0.2s var(--ease);
+}
+
+.typingBubble {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--bubble-other);
+}
+
+.typingBubble i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+
+.typingBubble i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typingBubble i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.jump {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  animation: pop-in 0.2s var(--ease);
+}
+
+/* ---------- Chân: ô soạn tin, thông báo ---------- */
+.footer {
+  flex-shrink: 0;
+  padding: 6px 12px 12px;
+}
+
+.pendingNote {
+  margin: 0 4px 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 14px;
+}
+
+.notice span {
+  color: var(--text-2);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.requestBar {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.requestBar p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.requestBar strong {
+  color: var(--text);
+}
+
+.requestActions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.composerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.contextIcon {
+  color: var(--accent);
+  display: grid;
+}
+
+.contextIcon:empty {
+  display: none;
+}
+
+.contextBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.contextBody span {
+  color: var(--text-2);
+}
+
+.attachTray {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px 2px;
+}
+
+.attachItem {
+  position: relative;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: visible;
+}
+
+.attachItem img,
+.attachItem video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.attachFile {
+  width: 150px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--surface-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.attachItem:has(.attachFile) {
+  width: 150px;
+}
+
+.attachFile svg {
+  color: var(--accent);
+}
+
+.attachFile small {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.attachRemove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.attachAdd {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 2px dashed var(--border-strong);
+  color: var(--text-3);
+}
+
+.attachAdd:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.inputShell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 3px 4px 3px 16px;
+  border-radius: 22px;
+  background: var(--surface-3);
+  transition: box-shadow 0.15s;
+}
+
+.inputShell:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.inputShell textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 160px;
+  padding: 8px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* viền focus đã có ở .inputShell, không vẽ thêm vòng cho textarea */
+.inputShell textarea:focus-visible {
+  box-shadow: none;
+}
+
+.inputShell textarea::placeholder {
+  color: var(--text-3);
+}
+
+.emojiWrap {
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.emojiPanel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(8, 36px);
+  gap: 2px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  animation: pop-in 0.15s var(--ease);
+}
+
+.emojiPanel button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 21px;
+}
+
+.emojiPanel button:hover {
+  background: var(--hover);
+}
+
+.send {
+  margin-bottom: 2px;
+}
+
+.dropOverlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--accent);
+  pointer-events: none;
+  animation: fade-in 0.12s;
+}
+
+/* ---------- Lightbox ---------- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 6, 10, 0.94);
+  animation: fade-in 0.15s;
+}
+
+.lightboxBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.lightboxBar > span:first-child {
+  flex: 1;
+}
+
+.lightboxBar :global(.icon-btn) {
+  color: #fff;
+}
+
+.lightboxBar :global(.icon-btn):hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lightboxStage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 72px 24px;
+}
+
+.lightboxStage img,
+.lightboxStage video {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  object-fit: contain;
+  animation: pop-in 0.2s var(--ease);
+}
+
+.lightboxNav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.lightboxNav:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.navPrev {
+  left: 16px;
+}
+
+.navNext {
+  right: 16px;
+}
+
+/* ---------- Thẻ cuộc gọi ---------- */
+.callRow {
+  display: flex;
+  margin: 10px 0 4px 36px;
+}
+
+.callRowMine {
+  justify-content: flex-end;
+  margin: 10px 0 4px;
+}
+
+.callCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  min-width: 240px;
+}
+
+.callIcon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.callMissed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.callText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.callText small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .back {
+    display: inline-grid;
+  }
+
+  .stack {
+    max-width: 82%;
+  }
+}

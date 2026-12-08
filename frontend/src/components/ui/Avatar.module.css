@@ -1,0 +1,59 @@
+.wrap {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.ring {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.img,
+.initial {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.img {
+  background: var(--surface-3);
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+
+.dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border-radius: 50%;
+  background: var(--online);
+  box-shadow: 0 0 0 2.5px var(--surface);
+}
+
+.group {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.back {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.front {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  box-shadow: 0 0 0 2px var(--surface);
+}

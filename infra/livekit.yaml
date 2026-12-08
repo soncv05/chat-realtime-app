@@ -1,0 +1,22 @@
+# LiveKit SFU cho môi trường dev (docker compose). Không dùng cho production.
+port: 7880
+bind_addresses:
+  - 0.0.0.0
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  # Trình duyệt chạy trên máy host, nối tới các cổng được Docker map ra localhost
+  use_external_ip: false
+keys:
+  # khóa dev — đổi khi triển khai thật (secret tối thiểu 32 ký tự)
+  sonchat-dev: sonchat-dev-livekit-secret-0123456789abcdef
+webhook:
+  api_key: sonchat-dev
+  urls:
+    - http://backend:5000/api/livekit/webhook
+room:
+  empty_timeout: 60
+  departure_timeout: 20
+  max_participants: 50
+logging:
+  level: info

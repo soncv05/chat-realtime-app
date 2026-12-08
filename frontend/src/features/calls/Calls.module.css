@@ -1,0 +1,451 @@
+/* ---- Banner "đang có cuộc gọi" dưới header chat ---- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 12px 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  background: var(--brand-gradient-soft);
+  border: 1px solid var(--border);
+  animation: pop-in 0.2s var(--ease);
+}
+
+.bannerIcon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+  animation: ring-glow 1.6s infinite;
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13.5px;
+}
+
+.bannerText small {
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes ring-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+  }
+}
+
+/* ---- Cuộc gọi đến ---- */
+.incomingBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 7, 14, 0.6);
+  backdrop-filter: blur(10px);
+  animation: fade-in 0.2s;
+}
+
+.incoming {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 28px 26px;
+  border-radius: 28px;
+  background: radial-gradient(600px 300px at 50% -20%, rgba(139, 92, 246, 0.55), transparent 70%), #12131c;
+  color: #fff;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: pop-in 0.3s var(--ease);
+}
+
+.incoming h2 {
+  margin: 22px 0 4px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.incoming p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+}
+
+.pulse {
+  position: relative;
+  border-radius: 50%;
+}
+
+.pulse::before,
+.pulse::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px solid rgba(167, 139, 250, 0.6);
+  animation: ripple 2s infinite ease-out;
+}
+
+.pulse::after {
+  animation-delay: 1s;
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.incomingActions {
+  display: flex;
+  gap: 72px;
+  margin-top: 34px;
+}
+
+.incomingLabels {
+  display: flex;
+  gap: 72px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.incomingLabels span {
+  width: 64px;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: #fff;
+  transition: transform 0.15s var(--ease), filter 0.15s;
+}
+
+.round:hover {
+  transform: scale(1.07);
+  filter: brightness(1.08);
+}
+
+.decline {
+  background: #ef4444;
+}
+
+.accept {
+  background: #22c55e;
+  animation: shake 1.2s infinite;
+}
+
+@keyframes shake {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-10deg);
+  }
+  20%,
+  40% {
+    transform: rotate(10deg);
+  }
+}
+
+/* ---- Cửa sổ cuộc gọi ---- */
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: radial-gradient(900px 500px at 50% -10%, rgba(91, 33, 182, 0.45), transparent 70%), #0a0b12;
+  color: #fff;
+  animation: fade-in 0.2s;
+}
+
+.lkRoom {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: transparent !important;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+}
+
+.top > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.top strong {
+  font-size: 17px;
+}
+
+.top span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.topBtn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.topBtn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.waiting {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.waiting h2 {
+  margin: 26px 0 0;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.waiting p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.selfPreview {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 220px;
+  aspect-ratio: 4 / 3;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 10px;
+  padding: 0 18px;
+  grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
+}
+
+.grid[data-count='2'] {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.grid[data-count='3'],
+.grid[data-count='4'] {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.grid[data-count='5'],
+.grid[data-count='6'],
+.grid[data-count='7'],
+.grid[data-count='8'],
+.grid[data-count='9'] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tile {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #1a1c28;
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 0.15s;
+}
+
+.speaking {
+  box-shadow: inset 0 0 0 3px #a78bfa, 0 0 24px rgba(167, 139, 250, 0.35);
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mirror {
+  transform: scaleX(-1);
+}
+
+.avatarStage {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, #2b2c45, #15161f 70%);
+}
+
+.nameTag {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+}
+
+.controlGroup {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ctrl {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.ctrl:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.ctrl:active {
+  transform: scale(0.95);
+}
+
+.ctrlOff {
+  background: #fff;
+  color: #111;
+}
+
+.ctrlOff:hover {
+  background: #e5e7eb;
+}
+
+.hangup {
+  width: 64px;
+  background: #ef4444;
+  border-radius: 999px;
+}
+
+.hangup:hover {
+  background: #dc2626;
+}
+
+.deviceMenu {
+  display: grid !important;
+  place-items: center;
+  width: 30px !important;
+  height: 54px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  border: none !important;
+}
+
+/* Thu nhỏ thành khung nổi góc dưới bên phải để tiếp tục nhắn tin */
+.minimized {
+  inset: auto 20px 20px auto;
+  width: 320px;
+  height: 280px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.minimized .top {
+  padding: 10px 12px;
+}
+
+.minimized .grid {
+  padding: 0 10px;
+}
+
+.minimized .controls {
+  gap: 8px;
+  padding: 10px;
+}
+
+.minimized .ctrl {
+  width: 40px;
+  height: 40px;
+}
+
+.minimized .hangup {
+  width: 48px;
+}
+
+.minimized .controlGroup :global(.lk-button),
+.minimized .deviceMenu {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .grid[data-count='2'],
+  .grid[data-count='3'],
+  .grid[data-count='4'] {
+    grid-template-columns: 1fr;
+  }
+
+  .selfPreview {
+    width: 120px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .minimized {
+    width: calc(100% - 24px);
+    inset: auto 12px 76px 12px;
+  }
+}

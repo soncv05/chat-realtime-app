@@ -1,0 +1,51 @@
+.menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 220px;
+  max-width: 300px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  animation: pop-in 0.14s var(--ease);
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+}
+
+.item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.item:disabled {
+  opacity: 0.5;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  color: var(--text-2);
+}
+
+.danger,
+.danger .icon {
+  color: var(--danger);
+}
+
+.divider {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--border);
+}
